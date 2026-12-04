@@ -1,2 +1,2 @@
-# Cloud-Project
-Thomas More AWS Cloud for SSS Project
+# APP
+Cloud-Project for SSS Thomas More University APP
