@@ -30,3 +30,8 @@ venv/
 dist/
 build/
 *.egg-info/
+
+.env
+venv/
+__pycache__/
+*.pyc
