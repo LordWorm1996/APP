@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Cloud File Storage</title>
+    <script src="main.js"></script>
+    <link rel="stylesheet" href="reset.css">
+    <link rel="stylesheet" href="main.css">
+</head>
+<body>
+    <main>
+        <h1 class="header">Cloud File Storage</h1>
+
+        <section>
+            <h2 class="header">Upload a file</h2>
+
+            <form id="uploadForm">
+                <input type="file" id="file" required>
+                <input
+                    type="text"
+                    id="description"
+                    placeholder="File description"
+                >
+                <button type="submit">Upload</button>
+            </form>
+
+            <p id="message"></p>
+        </section>
+
+        <section>
+            <h2 class="header">Uploaded files</h2>
+            <button id="refresh">Refresh files</button>
+            <ul id="files"></ul>
+        </section>
+    </main>
+</body>
+</html>

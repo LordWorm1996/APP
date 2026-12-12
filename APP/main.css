@@ -69,56 +69,67 @@ li a:hover {
     transition: all 0.3s ease;
 }
 
-.mySlides {
+img {
+    width: 40%;
+    border: 4px solid #900048;
+}
+
+#contactForm {
+    color: #ff0e82;
+    line-height: 1.6;
+    max-width: 600px;
+    margin: 0 auto;
+    padding: 20px;
+}
+
+.form-group {
+    margin-bottom: 15px;
+}
+
+label {
+    display: block;
+    margin-bottom: 5px;
+    font-weight: bold;
+}
+
+input,
+textarea {
+    width: 100%;
+    padding: 8px;
+    border: 4px solid #900048;
+    border-radius: 4px;
+    box-sizing: border-box;
+    background-color: #240041;
+    color: #00ffb7;
+}
+
+textarea {
+    height: 120px;
+    background-color: #240041;
+}
+
+button {
+    background-color: #900048;
+    color: #00ffb7;
+    font-weight: bold;
+    padding: 10px 15px;
+    border: none;
+    border-radius: 4px;
+    font-size: 15px;
+}
+
+button:hover {
+    background-color: #240041;
+    transition: all 0.3s ease;
+}
+
+.error {
+    color: #d70040;
+    font-size: 14px;
+    margin-top: 5px;
     display: none;
 }
 
-.mySlides img {
-    width: 100%;
-    height: 400px;
-    object-fit: contain;
-    vertical-align: middle;
-    background: #240041;
-}
-
-.slideshow-container {
-    max-width: 1000px;
-    position: relative;
-    margin: auto;
-}
-
-.numbertext {
-    color: #00ffb7;
-    font-size: 12px;
-    padding: 8px 12px;
-    position: absolute;
-    top: 0;
-}
-
-.dot {
-    height: 15px;
-    width: 15px;
-    margin: 0 2px;
-    background-color: #900048;
-    border-radius: 50%;
-    display: inline-block;
-    transition: all 1.5s ease;
-}
-
-.active {
-    background-color: #ff0e82;
-}
-
-.fade {
-    animation-name: fade;
-    animation-duration: 1.5s;
-}
-
-@keyframes fade {
-    from {
-        opacity: 0.4;
-    }
-    to {
-        opacity: 1;
-    }
+.error.show {
+    display: block;
 }

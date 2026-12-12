@@ -1,0 +1,68 @@
+
+name: Application Deployment
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies and test tools
+        run: pip install -r API/requirements.txt pytest
+
+      - name: Run tests
+        run: pytest API/test_app.py
+
+      - name: Package API
+        run: |
+          mkdir package
+          pip install -r API/requirements.txt -t package/
+          cp API/app.py package/
+          cd package
+          zip -r ../api.zip .
+          cd ..
+
+      - name: AWS Login
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_GITHUB_ROLE_ARN }}
+          aws-region: eu-west-1
+
+      - name: Deploy API
+        run: |
+          aws lambda update-function-code \
+            --function-name file_upload_api \
+            --zip-file fileb://api.zip
+
+          aws lambda wait function-updated \
+            --function-name file_upload_api
+
+      - name: Configure Frontend
+        run: |
+          sed -i "s|REPLACE_WITH_API_URL|${{ vars.API_URL }}|g" APP/config.js
+
+      - name: Deploy Frontend
+        run: |
+          aws s3 sync APP/ s3://${{ vars.FRONTEND_BUCKET }}/ --delete
+
+      - name: Refresh CloudFront
+        run: |
+          aws cloudfront create-invalidation \
+            --distribution-id "${{ vars.CLOUDFRONT_DISTRIBUTION_ID }}" \
+            --paths "/*"

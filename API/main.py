@@ -1,0 +1,83 @@
+
+import os
+import uuid
+import boto3
+
+from flask import Flask, request, jsonify
+from aws_lambda_wsgi import response
+
+app = Flask(__name__)
+
+s3 = boto3.client("s3")
+table = boto3.resource("dynamodb").Table(os.environ["TABLE_NAME"])
+bucket = os.environ["BUCKET_NAME"]
+
+
+@app.route("/upload", methods=["POST"])
+def upload():
+    data = request.get_json() or {}
+    filename = data.get("filename", "").strip()
+
+    if not filename:
+        return jsonify(error="Filename required"), 400
+
+    file_id = str(uuid.uuid4())
+    key = f"{file_id}/{filename}"
+
+    url = s3.generate_presigned_url(
+        "put_object",
+        Params={
+            "Bucket": bucket,
+            "Key": key,
+            "ContentType": data.get("content_type", "application/octet-stream")
+        },
+        ExpiresIn=900
+    )
+
+    table.put_item(Item={
+        "file_id": file_id,
+        "filename": filename,
+        "description": data.get("description", ""),
+        "s3_key": key
+    })
+
+    return jsonify(file_id=file_id, upload_url=url)
+
+
+@app.route("/files", methods=["GET"])
+def files():
+    result = table.scan()
+    items = result.get("Items", [])
+
+    while "LastEvaluatedKey" in result:
+        result = table.scan(
+            ExclusiveStartKey=result["LastEvaluatedKey"]
+        )
+        items.extend(result.get("Items", []))
+
+    return jsonify(files=items)
+
+
+@app.route("/download/<file_id>", methods=["GET"])
+def download(file_id):
+    item = table.get_item(
+        Key={"file_id": file_id}
+    ).get("Item")
+
+    if not item:
+        return jsonify(error="File not found"), 404
+
+    url = s3.generate_presigned_url(
+        "get_object",
+        Params={
+            "Bucket": bucket,
+            "Key": item["s3_key"]
+        },
+        ExpiresIn=900
+    )
+
+    return jsonify(download_url=url)
+
+
+def lambda_handler(event, context):
+    return response(app, event, context)
