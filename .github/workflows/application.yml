@@ -42,6 +42,7 @@ jobs:
         uses: aws-actions/configure-aws-credentials@v4
         with:
           role-to-assume: ${{ secrets.AWS_GITHUB_ROLE_ARN }}
+          mask-aws-account-id: true
           aws-region: eu-north-1
 
       - name: Deploy API

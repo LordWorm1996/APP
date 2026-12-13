@@ -1,0 +1,13 @@
+name: Notify main repo
+on:
+  push:
+    branches: [main]
+permissions: {}
+jobs:
+  notify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Trigger sync
+        env:
+          GH_TOKEN: ${{ secrets.DISPATCH_TOKEN }}
+        run: gh api repos/${{ github.repository_owner }}/Cloud-For-SSS/dispatches -f event_type=submodule-updated
