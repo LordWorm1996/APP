@@ -98,7 +98,3 @@ document.getElementById("uploadForm").onsubmit = async event => {
 document.getElementById("refresh").onclick = loadFiles;
 
 loadFiles();
-
-window.APP_CONFIG = {
-    API_URL: "REPLACE_WITH_API_URL"
-};

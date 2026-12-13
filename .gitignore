@@ -1,20 +1,3 @@
-# Rust bundle generated files
-bundle/target/
-bundle/.generated/
-bundle/.keys/
-
-# Generated deployment configuration and secrets
-INFRA/ansible/vault.yml
-INFRA/ansible/inventory/generated.ini
-
-# Terraform local files
-INFRA/terraform/.terraform/
-INFRA/terraform/*.tfstate
-INFRA/terraform/*.tfstate.*
-INFRA/terraform/tfplan
-INFRA/terraform/terraform.tfvars
-API/.env.example
-
 .env
 .env.*
 
@@ -24,14 +7,17 @@ __pycache__/
 .pytest_cache/
 .coverage
 
-venv/
 .venv/
 
 dist/
 build/
 *.egg-info/
 
-.env
 venv/
-__pycache__/
 *.pyc
+venv/
+.venv/
+__pycache__/
+.pytest_cache/
+package/
+*.zip

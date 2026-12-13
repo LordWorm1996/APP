@@ -4,7 +4,8 @@ import uuid
 import boto3
 
 from flask import Flask, request, jsonify
-from aws_lambda_wsgi import response
+from botocore.config import Config
+from apig_wsgi import make_lambda_handler
 
 app = Flask(__name__)
 
@@ -12,6 +13,10 @@ s3 = boto3.client("s3")
 table = boto3.resource("dynamodb").Table(os.environ["TABLE_NAME"])
 bucket = os.environ["BUCKET_NAME"]
 
+region = os.environ.get("AWS_REGION", "eu-north-1")
+s3 = boto3.client("s3", region_name=region,
+                  endpoint_url=f"https://s3.{region}.amazonaws.com",
+                  config=Config(signature_version="s3v4"))
 
 @app.route("/upload", methods=["POST"])
 def upload():
@@ -79,5 +84,4 @@ def download(file_id):
     return jsonify(download_url=url)
 
 
-def lambda_handler(event, context):
-    return response(app, event, context)
+lambda_handler = make_lambda_handler(app)

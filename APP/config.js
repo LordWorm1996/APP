@@ -1,0 +1,3 @@
+window.APP_CONFIG = {
+    API_URL: "REPLACE_WITH_API_URL"
+};
