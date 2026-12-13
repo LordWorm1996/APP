@@ -10,4 +10,4 @@ jobs:
       - name: Trigger sync
         env:
           GH_TOKEN: ${{ secrets.DISPATCH_TOKEN }}
-        run: gh api repos/${{ github.repository_owner }}/Cloud-For-SSS/dispatches -f event_type=submodule-updated
+        run: gh api repos/${{ github.repository_owner }}/Cloud-for-SSS-Project/dispatches -f event_type=submodule-updated
