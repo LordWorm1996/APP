@@ -42,7 +42,6 @@ async function downloadFile(id) {
 
         const data = await response.json();
 
-        // Browser downloads directly from S3
         window.location.href = data.download_url;
     } catch (error) {
         message.textContent = error.message;
