@@ -29,9 +29,9 @@ def upload(event):
         data = json.loads(event.get("body") or "{}")
     except ValueError:
         data = {}
+
     if not isinstance(data, dict):
         data = {}
-
     filename = str(data.get("filename", "")).strip()
     if not filename:
         return reply(400, {"error": "Filename required"})
@@ -59,7 +59,7 @@ def upload(event):
 def files():
     result = table.scan()
     items = result.get("Items", [])
-    while "LastEvaluatedKey" in result:
+    while result.get("LastEvaluatedKey"):
         result = table.scan(ExclusiveStartKey=result["LastEvaluatedKey"])
         items.extend(result.get("Items", []))
     return reply(200, {"files": items})
@@ -69,6 +69,7 @@ def download(file_id):
     item = table.get_item(Key={"file_id": file_id}).get("Item")
     if not item:
         return reply(404, {"error": "File not found"})
+
     url = s3.generate_presigned_url(
         "get_object",
         Params={"Bucket": bucket, "Key": item["s3_key"]},
@@ -83,7 +84,6 @@ def lambda_handler(event, context):
 
     if method == "OPTIONS":
         return {"statusCode": 204}
-
     if method == "POST" and path == "/upload":
         return upload(event)
     if method == "GET" and path == "/files":
