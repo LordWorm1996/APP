@@ -69,12 +69,52 @@ li a:hover {
     transition: all 0.3s ease;
 }
 
+#files li {
+    flex-direction: column;
+    color: #00ffb7;
+    padding: 15px;
+    text-align: center;
+}
+
+#uploadForm button {
+    display: block;
+    margin: 0 auto;
+}
+
 img {
     width: 40%;
     border: 4px solid #900048;
 }
 
-#contactForm {
+input[type="file"]::file-selector-button {
+    background-color: #900048;
+    color: #00ffb7;
+    font-weight: bold;
+    font-size: 15px;
+    padding: 10px 15px;
+    margin-right: 15px;
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
+}
+
+input[type="file"]::file-selector-button:hover {
+    background-color: #240041;
+    transition: all 0.3s ease;
+}
+
+#refresh {
+    display: block;
+    margin: 0 auto 20px;
+}
+
+#message {
+    text-align: center;
+    margin-left: 0;
+    margin-right: 0;
+}
+
+#uploadForm {
     color: #ff0e82;
     line-height: 1.6;
     max-width: 600px;
