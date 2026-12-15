@@ -97,5 +97,3 @@ document.getElementById("uploadForm").onsubmit = async event => {
 document.getElementById("refresh").onclick = loadFiles;
 
 loadFiles();
-
-//test comment
