@@ -1,3 +1,4 @@
+import json
 import os
 
 os.environ["TABLE_NAME"] = "test_files"
@@ -7,20 +8,19 @@ os.environ["AWS_EC2_METADATA_DISABLED"] = "true"
 os.environ["AWS_ACCESS_KEY_ID"] = "testing"
 os.environ["AWS_SECRET_ACCESS_KEY"] = "testing"
 
-from app import app
+from app import lambda_handler
+
+
+def call(method, path, body=None):
+    event = {"requestContext": {"http": {"method": method}}, "rawPath": path}
+    if body is not None:
+        event["body"] = json.dumps(body)
+    return lambda_handler(event, None)
 
 
 def test_upload_requires_filename():
-    client = app.test_client()
-
-    response = client.post("/upload", json={})
-
-    assert response.status_code == 400
+    assert call("POST", "/upload", {})["statusCode"] == 400
 
 
 def test_unknown_route():
-    client = app.test_client()
-
-    response = client.get("/unknown")
-
-    assert response.status_code == 404
+    assert call("GET", "/unknown")["statusCode"] == 404

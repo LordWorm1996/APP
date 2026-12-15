@@ -1,3 +1,0 @@
-Flask
-apig-wsgi
-boto3

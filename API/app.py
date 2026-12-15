@@ -1,87 +1,90 @@
-
+import json
 import os
 import uuid
+
 import boto3
-
-from flask import Flask, request, jsonify
 from botocore.config import Config
-from apig_wsgi import make_lambda_handler
-
-app = Flask(__name__)
-
-s3 = boto3.client("s3")
-table = boto3.resource("dynamodb").Table(os.environ["TABLE_NAME"])
-bucket = os.environ["BUCKET_NAME"]
 
 region = os.environ.get("AWS_REGION", "eu-north-1")
-s3 = boto3.client("s3", region_name=region,
-                  endpoint_url=f"https://s3.{region}.amazonaws.com",
-                  config=Config(signature_version="s3v4"))
+bucket = os.environ["BUCKET_NAME"]
+table = boto3.resource("dynamodb").Table(os.environ["TABLE_NAME"])
+s3 = boto3.client(
+    "s3",
+    region_name=region,
+    endpoint_url=f"https://s3.{region}.amazonaws.com",
+    config=Config(signature_version="s3v4"),
+)
 
-@app.route("/upload", methods=["POST"])
-def upload():
-    data = request.get_json() or {}
-    filename = data.get("filename", "").strip()
 
+def reply(status, body):
+    return {
+        "statusCode": status,
+        "headers": {"Content-Type": "application/json"},
+        "body": json.dumps(body),
+    }
+
+
+def upload(event):
+    try:
+        data = json.loads(event.get("body") or "{}")
+    except ValueError:
+        data = {}
+    if not isinstance(data, dict):
+        data = {}
+
+    filename = str(data.get("filename", "")).strip()
     if not filename:
-        return jsonify(error="Filename required"), 400
+        return reply(400, {"error": "Filename required"})
 
     file_id = str(uuid.uuid4())
     key = f"{file_id}/{filename}"
-
     url = s3.generate_presigned_url(
         "put_object",
         Params={
             "Bucket": bucket,
             "Key": key,
-            "ContentType": data.get("content_type", "application/octet-stream")
+            "ContentType": data.get("content_type", "application/octet-stream"),
         },
-        ExpiresIn=900
+        ExpiresIn=900,
     )
-
     table.put_item(Item={
         "file_id": file_id,
         "filename": filename,
         "description": data.get("description", ""),
-        "s3_key": key
+        "s3_key": key,
     })
+    return reply(200, {"file_id": file_id, "upload_url": url})
 
-    return jsonify(file_id=file_id, upload_url=url)
 
-
-@app.route("/files", methods=["GET"])
 def files():
     result = table.scan()
     items = result.get("Items", [])
-
     while "LastEvaluatedKey" in result:
-        result = table.scan(
-            ExclusiveStartKey=result["LastEvaluatedKey"]
-        )
+        result = table.scan(ExclusiveStartKey=result["LastEvaluatedKey"])
         items.extend(result.get("Items", []))
+    return reply(200, {"files": items})
 
-    return jsonify(files=items)
 
-
-@app.route("/download/<file_id>", methods=["GET"])
 def download(file_id):
-    item = table.get_item(
-        Key={"file_id": file_id}
-    ).get("Item")
-
+    item = table.get_item(Key={"file_id": file_id}).get("Item")
     if not item:
-        return jsonify(error="File not found"), 404
-
+        return reply(404, {"error": "File not found"})
     url = s3.generate_presigned_url(
         "get_object",
-        Params={
-            "Bucket": bucket,
-            "Key": item["s3_key"]
-        },
-        ExpiresIn=900
+        Params={"Bucket": bucket, "Key": item["s3_key"]},
+        ExpiresIn=900,
     )
+    return reply(200, {"download_url": url})
 
-    return jsonify(download_url=url)
 
+def lambda_handler(event, context):
+    method = event["requestContext"]["http"]["method"]
+    path = event["rawPath"]
 
-lambda_handler = make_lambda_handler(app)
+    if method == "POST" and path == "/upload":
+        return upload(event)
+    if method == "GET" and path == "/files":
+        return files()
+    if method == "GET" and path.startswith("/download/"):
+        return download(path.removeprefix("/download/"))
+    return reply(404, {"error": "Not found"})
