@@ -81,6 +81,9 @@ def lambda_handler(event, context):
     method = event["requestContext"]["http"]["method"]
     path = event["rawPath"]
 
+    if method == "OPTIONS":
+        return {"statusCode": 204}
+
     if method == "POST" and path == "/upload":
         return upload(event)
     if method == "GET" and path == "/files":

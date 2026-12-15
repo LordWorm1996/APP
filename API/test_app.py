@@ -24,3 +24,6 @@ def test_upload_requires_filename():
 
 def test_unknown_route():
     assert call("GET", "/unknown")["statusCode"] == 404
+
+def test_preflight_succeeds():
+    assert call("OPTIONS", "/upload")["statusCode"] == 204
