@@ -45,5 +45,5 @@ jobs:
 
       - name: Deploy Frontend
         run: |
-          sed -i "s|REPLACE_WITH_API_URL|${{ vars.API_URL }}|g" APP/config.js
+          sed -i "s|REPLACE_WITH_API_URL|${{ vars.API_URL }}|g" APP/main.js
           aws s3 sync APP/ s3://${{ vars.FRONTEND_BUCKET }}/ --delete
