@@ -1,99 +1,76 @@
+const API = "REPLACE_WITH_API_URL";
 
-const API = window.APP_CONFIG.API_URL;
+const $ = id => document.getElementById(id);
+const message = $("message");
+const fileList = $("files");
+const showError = error => { message.textContent = error.message; };
+const create = (tag, props) => Object.assign(document.createElement(tag), props);
 
-const message = document.getElementById("message");
-const fileList = document.getElementById("files");
-
+async function getJson(url, failure, options) {
+    const response = await fetch(url, options);
+    if (!response.ok) throw new Error(failure);
+    return response.json();
+}
 
 async function loadFiles() {
     try {
-        const response = await fetch(`${API}/files`);
-        if (!response.ok) throw new Error("Could not load files");
-
-        const data = await response.json();
+        const data = await getJson(`${API}/files`, "Could not load files");
         fileList.replaceChildren();
 
         data.files.forEach(file => {
-            const item = document.createElement("li");
-            const name = document.createElement("strong");
-            const description = document.createElement("p");
-            const button = document.createElement("button");
-
-            name.textContent = file.filename;
-            description.textContent = file.description || "";
-            description.className = "description";
-            button.textContent = "Download";
-
-            button.onclick = () => downloadFile(file.file_id);
-
-            item.append(name, description, button);
+            const item = create("li");
+            item.append(
+                create("strong", { textContent: file.filename }),
+                create("p", { textContent: file.description || "", className: "description" }),
+                create("button", { textContent: "Download", onclick: () => downloadFile(file.file_id) })
+            );
             fileList.appendChild(item);
         });
     } catch (error) {
-        message.textContent = error.message;
+        showError(error);
     }
 }
-
 
 async function downloadFile(id) {
     try {
-        const response = await fetch(`${API}/download/${encodeURIComponent(id)}`);
-        if (!response.ok) throw new Error("Download request failed");
-
-        const data = await response.json();
-
-        window.location.href = data.download_url;
+        const url = `${API}/download/${encodeURIComponent(id)}`;
+        window.location.href = (await getJson(url, "Download request failed")).download_url;
     } catch (error) {
-        message.textContent = error.message;
+        showError(error);
     }
 }
 
-
-document.getElementById("uploadForm").onsubmit = async event => {
+$("uploadForm").onsubmit = async event => {
     event.preventDefault();
 
-    const file = document.getElementById("file").files[0];
-    const description = document.getElementById("description").value;
-
+    const file = $("file").files[0];
+    const description = $("description").value;
     if (!file) return;
+    const type = file.type || "application/octet-stream";
 
     try {
         message.textContent = "Preparing upload...";
-
-        const response = await fetch(`${API}/upload`, {
+        const data = await getJson(`${API}/upload`, "Could not prepare upload", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-                filename: file.name,
-                description: description,
-                content_type: file.type || "application/octet-stream"
-            })
+            body: JSON.stringify({ filename: file.name, description, content_type: type })
         });
-
-        if (!response.ok) throw new Error("Could not prepare upload");
-
-        const data = await response.json();
 
         const upload = await fetch(data.upload_url, {
             method: "PUT",
-            headers: {
-                "Content-Type": file.type || "application/octet-stream"
-            },
+            headers: { "Content-Type": type },
             body: file
         });
-
         if (!upload.ok) throw new Error("File upload failed");
 
         message.textContent = "File uploaded successfully!";
         event.target.reset();
-
         loadFiles();
     } catch (error) {
-        message.textContent = error.message;
+        showError(error);
     }
 };
 
-
-document.getElementById("refresh").onclick = loadFiles;
+$("refresh").onclick = loadFiles;
 
 loadFiles();

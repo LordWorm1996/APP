@@ -15,7 +15,6 @@ s3 = boto3.client(
     config=Config(signature_version="s3v4"),
 )
 
-
 def reply(status, body):
     return {
         "statusCode": status,
@@ -23,30 +22,25 @@ def reply(status, body):
         "body": json.dumps(body),
     }
 
+def presign(operation, **params):
+    return s3.generate_presigned_url(operation, Params={"Bucket": bucket, **params}, ExpiresIn=900)
 
 def upload(event):
     try:
         data = json.loads(event.get("body") or "{}")
     except ValueError:
         data = {}
-
     if not isinstance(data, dict):
         data = {}
+
     filename = str(data.get("filename", "")).strip()
     if not filename:
         return reply(400, {"error": "Filename required"})
 
     file_id = str(uuid.uuid4())
     key = f"{file_id}/{filename}"
-    url = s3.generate_presigned_url(
-        "put_object",
-        Params={
-            "Bucket": bucket,
-            "Key": key,
-            "ContentType": data.get("content_type", "application/octet-stream"),
-        },
-        ExpiresIn=900,
-    )
+    content_type = data.get("content_type", "application/octet-stream")
+    url = presign("put_object", Key=key, ContentType=content_type)
     table.put_item(Item={
         "file_id": file_id,
         "filename": filename,
@@ -55,28 +49,15 @@ def upload(event):
     })
     return reply(200, {"file_id": file_id, "upload_url": url})
 
-
 def files():
-    result = table.scan()
-    items = result.get("Items", [])
-    while result.get("LastEvaluatedKey"):
-        result = table.scan(ExclusiveStartKey=result["LastEvaluatedKey"])
-        items.extend(result.get("Items", []))
-    return reply(200, {"files": items})
-
+    pages = table.meta.client.get_paginator("scan").paginate(TableName=table.name)
+    return reply(200, {"files": [item for page in pages for item in page["Items"]]})
 
 def download(file_id):
     item = table.get_item(Key={"file_id": file_id}).get("Item")
     if not item:
         return reply(404, {"error": "File not found"})
-
-    url = s3.generate_presigned_url(
-        "get_object",
-        Params={"Bucket": bucket, "Key": item["s3_key"]},
-        ExpiresIn=900,
-    )
-    return reply(200, {"download_url": url})
-
+    return reply(200, {"download_url": presign("get_object", Key=item["s3_key"])})
 
 def lambda_handler(event, context):
     method = event["requestContext"]["http"]["method"]
